@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>EU Resort Junk Fee Removal</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #1a1a2e;
+      color: #eee;
+      min-height: 100vh;
+      padding: 20px;
+    }
+
+    .container { max-width: 1500px; margin: 0 auto; }
+
+    header {
+      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+      color: white;
+      padding: 24px 30px;
+      border-radius: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+    }
+    header h1 { font-size: 22px; }
+    header p { opacity: 0.85; font-size: 13px; margin-top: 4px; }
+
+    /* ── Controls Panel ── */
+    .controls-panel {
+      margin-bottom: 24px;
+    }
+    .controls-grid {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .controls-col {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .controls-col.left-controls {
+      gap: 0;
+    }
+    .left-controls .form-group {
+      margin-bottom: 0;
+    }
+    .left-controls .form-group input {
+      margin-bottom: 0;
+    }
+    .left-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 0;
+    }
+    .controls-box {
+      background: #16213e;
+      border-radius: 10px;
+      padding: 18px 20px;
+      border: 1px solid #202b4a;
+    }
+    .controls-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: flex-end;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .form-group label {
+      font-size: 11px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .form-group input,
+    .form-group select {
+      padding: 9px 12px;
+      background: #0f3460;
+      border: 1px solid #2a2a4a;
+      border-radius: 6px;
+      color: #eee;
+      font-size: 13px;
+    }
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #667eea;
+    }
+
+    .fg-base { flex: 2; min-width: 240px; }
+    .fg-flow { flex: 1; min-width: 220px; }
+    .fg-api  { flex: 2; min-width: 240px; }
+    .fg-auth { flex: 1; min-width: 200px; }
+    .fg-resort { flex: 0 0 120px; }
+
+    /* ── Buttons ── */
+    button {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    button:hover { transform: translateY(-1px); }
+    button:active { transform: translateY(0); }
+    button:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+    .btn-run {
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: white;
+      padding: 10px 36px;
+      font-size: 14px;
+    }
+    .btn-run:hover:not(:disabled) {
+      box-shadow: 0 4px 15px rgba(102,126,234,0.4);
+    }
+
+    .btn-cancel {
+      background: #5f1e1e;
+      color: #ef9a9a;
+      padding: 10px 24px;
+      display: none;
+    }
+    .btn-cancel:hover { background: #7a2828; }
+
+    .btn-load {
+      background: transparent;
+      color: #667eea;
+      border: 1px solid #667eea;
+      padding: 10px 18px;
+    }
+    .btn-load:hover { background: rgba(102,126,234,0.1); }
+    .btn-toggle {
+      background: transparent;
+      color: #f0c040;
+      border: 1px solid #f0c040;
+      padding: 10px 18px;
+    }
+    .btn-toggle.active {
+      background: rgba(240,192,64,0.15);
+      box-shadow: 0 0 8px rgba(240,192,64,0.25);
+    }
+
+    /* ── Status Bar ── */
+    .status-bar {
+      width: 100%;
+      padding: 10px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      display: none;
+      margin-top: 4px;
+    }
+    .status-bar.loading { display: block; background: rgba(33,150,243,0.15); color: #64b5f6; }
+    .status-bar.success { display: block; background: rgba(76,175,80,0.15); color: #81c784; }
+    .status-bar.error   { display: block; background: rgba(244,67,54,0.15); color: #ef9a9a; }
+
+    /* ── Section Headers ── */
+    .section-title {
+      color: #a5b4fc;
+      font-size: 16px;
+      margin: 28px 0 12px 0;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* ── Side-by-Side Grid ── */
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .card {
+      background: #0f3460;
+      border: 1px solid #2a2a4a;
+      border-radius: 10px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-self: start;
+    }
+    .card h3 {
+      font-size: 13px;
+      color: #aaa;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      margin-bottom: 10px;
+    }
+    .card.original h3 { color: #64b5f6; }
+    .card.updated  h3 { color: #81c784; }
+    .card.updated pre {
+      background: #142a4a;
+    }
+
+    .card pre,
+    .card textarea {
+      min-height: 220px;
+      height: auto;
+      overflow: visible;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      background: #1a1a2e;
+      border-radius: 6px;
+      padding: 12px;
+      color: #ddd;
+      border: 1px solid #2a2a4a;
+      resize: none;
+    }
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .btn-save {
+      background: transparent;
+      color: #81c784;
+      border: 1px solid #81c784;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+    .btn-save:hover { background: rgba(129,199,132,0.12); }
+    .btn-copy {
+      background: transparent;
+      color: #a5b4fc;
+      border: 1px solid #3a4b6f;
+      padding: 6px 10px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+    .btn-copy:hover { background: rgba(165,180,252,0.12); }
+    .btn-copy.copied {
+      color: #81c784;
+      border-color: #81c784;
+      background: rgba(129,199,132,0.12);
+    }
+
+    /* ── Fee Highlighting ── */
+    .fee-highlight {
+      background: rgba(240,192,64,0.25);
+      color: #f0c040;
+      border-radius: 3px;
+      padding: 0 2px;
+    }
+
+    /* ── Debug Panel ── */
+    .debug-panel {
+      width: 100%;
+      margin-top: 8px;
+      background: #0f3460;
+      border: 1px solid #2a2a4a;
+      border-radius: 8px;
+      padding: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #ddd;
+      display: none;
+      white-space: pre-wrap;
+      max-height: 260px;
+      overflow: auto;
+    }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 24, 0.6);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 20px;
+    }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: #16213e;
+      border: 1px solid #2a2a4a;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 10px 40px rgba(0,0,0,0.35);
+    }
+    .modal h3 {
+      color: #a5b4fc;
+      margin-bottom: 8px;
+      font-size: 16px;
+    }
+    .modal .form-group input,
+    .modal .form-group textarea {
+      background: #0f3460;
+      border: 1px solid #2a2a4a;
+      color: #eee;
+      border-radius: 6px;
+      padding: 10px 12px;
+      font-size: 13px;
+    }
+    .modal .actions {
+      display: flex;
+      gap: 10px;
+      justify-content: flex-end;
+      margin-top: 12px;
+    }
+    .btn-secondary {
+      background: #2a2a4a;
+      color: #ddd;
+      border: 1px solid #3a3a5a;
+    }
+
+    /* ── Responsive ── */
+    @media (max-width: 900px) {
+      .controls-grid { grid-template-columns: 1fr; }
+      .grid { grid-template-columns: 1fr; }
+      .fg-resort { flex: 1; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- Header -->
+    <header>
+      <div>
+        <h1>🏨 EU Resort Junk Fee Removal</h1>
+        <p>RAI &amp; Policies — Langflow Execution UI</p>
+      </div>
+      <span id="timer" style="font-size:13px; opacity:0.8;"></span>
+    </header>
+
+    <!-- Controls -->
+    <div class="controls-panel">
+      <div class="controls-grid">
+        <div class="controls-col controls-box left-controls">
+          <div class="form-group fg-resort">
+            <label>Resort ID</label>
+            <input id="resortId" type="text" value="5642" placeholder="e.g. 5642" />
+          </div>
+          <div class="left-actions">
+            <button class="btn-run" id="runBtn" onclick="runFlow()">🚀 Run Flow</button>
+            <button class="btn-cancel" id="cancelBtn" onclick="cancelRun()">✖ Cancel</button>
+            <button class="btn-load" id="loadBtn" onclick="loadPrompts()">📥 Load from Langflow</button>
+          </div>
+        </div>
+
+        <div class="controls-col controls-box">
+          <div class="controls-row">
+            <div class="form-group fg-base">
+              <label>Langflow Base URL</label>
+              <input id="baseUrl" type="text" value="https://langflow-staging.leavetown.com" />
+            </div>
+            <div class="form-group fg-flow">
+              <label>Flow ID</label>
+              <input id="flowId" type="text" value="8cda597f-c9c5-4440-827d-862142a271f9" />
+            </div>
+          </div>
+          <div class="controls-row">
+            <div class="form-group fg-api">
+              <label>Langflow API Key</label>
+              <input id="apiKey" type="password" placeholder="Paste your Langflow API key" />
+            </div>
+            <div class="form-group fg-auth">
+              <label>Auth Header</label>
+              <select id="authMode">
+                <option value="x-api-key">x-api-key</option>
+                <option value="bearer">Authorization: Bearer</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div id="status" class="status-bar" role="status" aria-live="polite"></div>
+      <div id="debug" class="debug-panel"></div>
+    </div>
+
+    <!-- PROMPTS -->
+    <div class="section-title">🧠 Editable Prompts</div>
+    <div class="grid">
+      <div class="card">
+        <div class="card-header">
+          <h3>Policies Prompt</h3>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-copy" onclick="copyFrom('policiesPrompt', this)">📋</button>
+            <button class="btn-save" onclick="openSaveModal('policies')">💾 Save Version</button>
+          </div>
+        </div>
+        <textarea id="policiesPrompt"></textarea>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h3>RAI (Arrival Info) Prompt</h3>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-copy" onclick="copyFrom('raiPrompt', this)">📋</button>
+            <button class="btn-save" onclick="openSaveModal('rai')">💾 Save Version</button>
+          </div>
+        </div>
+        <textarea id="raiPrompt"></textarea>
+      </div>
+    </div>
+
+    <div class="section-title">
+      🧪 Test Results
+      <button class="btn-toggle" id="highlightBtn" onclick="toggleHighlight()" style="margin-left:8px;">💰 Highlight Fees</button>
+    </div>
+
+    <!-- POLICIES -->
+    <div class="section-title">📋 Policies</div>
+    <div class="grid">
+      <div class="card original">
+        <div class="card-header">
+          <h3>Original Policies</h3>
+          <button class="btn-copy" onclick="copyFrom('origPolicies', this)">📋</button>
+        </div>
+        <pre id="origPolicies">Waiting for flow…</pre>
+      </div>
+      <div class="card updated">
+        <div class="card-header">
+          <h3>Updated Policies</h3>
+          <button class="btn-copy" onclick="copyFrom('updatedPolicies', this)">📋</button>
+        </div>
+        <pre id="updatedPolicies">Waiting for flow…</pre>
+      </div>
+    </div>
+
+    <!-- RAI -->
+    <div class="section-title">📝 Arrival Info (RAI)</div>
+    <div class="grid">
+      <div class="card original">
+        <div class="card-header">
+          <h3>Original RAI</h3>
+          <button class="btn-copy" onclick="copyFrom('origRAI', this)">📋</button>
+        </div>
+        <pre id="origRAI">Waiting for flow…</pre>
+      </div>
+      <div class="card updated">
+        <div class="card-header">
+          <h3>Updated RAI</h3>
+          <button class="btn-copy" onclick="copyFrom('updatedRAI', this)">📋</button>
+        </div>
+        <pre id="updatedRAI">Waiting for flow…</pre>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Save Version Modal -->
+  <div id="saveModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="modal">
+      <h3 id="saveTitle">Save Prompt Version</h3>
+      <div class="form-group">
+        <label>Version Name</label>
+        <input id="versionName" type="text" placeholder="e.g. v1 - remove fees carefully" />
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>Comment</label>
+        <textarea id="versionComment" rows="4" placeholder="What changed and why?"></textarea>
+      </div>
+      <div class="form-group" style="margin-top:10px;">
+        <label>Created By</label>
+        <input id="createdBy" type="text" placeholder="Your name or initials" />
+      </div>
+      <div class="actions">
+        <button class="btn-secondary" onclick="closeSaveModal()">Cancel</button>
+        <button class="btn-run" onclick="savePromptVersion()">Save</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    /* ================= CONFIG ================= */
+    function getBaseUrl() { return baseUrl.value.trim().replace(/\/+$/, ''); }
+    function getFlowId() { return flowId.value.trim(); }
+    const GAS_URL = 'https://script.google.com/macros/s/AKfycbysM5wvPiha8_vZ65sPcKeaTsBkerx0m7d1EVGJjgnjj_PZiySlCPeLYM4pME6F9heB3A/exec';
+
+    const PROMPT_NODES = {
+      policies: 'Prompt Template-AVk4F',
+      rai: 'Prompt Template-9r1K1'
+    };
+
+    let isRunning = false;
+    let ignoreResult = false;
+    let timerInterval = null;
+    let currentPromptType = null;
+    let highlightOn = false;
+    const els = {};
+
+    function bindElements() {
+      [
+        'baseUrl','flowId','apiKey','authMode','resortId',
+        'runBtn','cancelBtn','status','debug','timer',
+        'policiesPrompt','raiPrompt',
+        'saveModal','versionName','versionComment','createdBy'
+      ].forEach(id => { els[id] = document.getElementById(id); });
+    }
+
+    /* ================= HELPERS ================= */
+    function setStatus(type, msg) {
+      const el = els.status;
+      el.textContent = msg;
+      el.className = 'status-bar' + (type ? ' ' + type : '');
+    }
+
+    function setDebug(msg) {
+      if (!msg) {
+        els.debug.style.display = 'none';
+        els.debug.textContent = '';
+        return;
+      }
+      els.debug.style.display = 'block';
+      els.debug.textContent = msg;
+    }
+
+    function buildAuthHeaders(key) {
+      const mode = els.authMode.value;
+      if (mode === 'bearer') return { Authorization: `Bearer ${key}` };
+      return { 'x-api-key': key };
+    }
+
+    function normalize(str) {
+      return (str || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+    }
+
+    function findOutput(outputs, mustInclude) {
+      const keys = mustInclude.map(normalize);
+      const match = outputs.find(o => {
+        const name = normalize(o.component_display_name);
+        const id   = normalize(o.component_id);
+        return keys.every(k => name.includes(k) || id.includes(k));
+      });
+      return match?.results?.message?.text || '—';
+    }
+    function setOutput(id, text) {
+      const el = document.getElementById(id);
+      el.dataset.raw = text || '';
+      if (highlightOn && (id === 'origPolicies' || id === 'updatedPolicies' || id === 'origRAI' || id === 'updatedRAI')) {
+        el.innerHTML = highlightFees(el.dataset.raw);
+      } else {
+        el.textContent = el.dataset.raw || '—';
+      }
+    }
+    function toggleHighlight() {
+      highlightOn = !highlightOn;
+      if (highlightOn) {
+        highlightBtn.classList.add('active');
+      } else {
+        highlightBtn.classList.remove('active');
+      }
+      ['origPolicies','updatedPolicies','origRAI','updatedRAI'].forEach(id => {
+        const el = document.getElementById(id);
+        const raw = el.dataset.raw || el.textContent || '';
+        setOutput(id, raw);
+      });
+    }
+    function highlightFees(text) {
+      if (!text) return '';
+      const keywords = [
+        // English
+        'fee','fees','surcharge','surcharges','charge','charges','resort fee','cleaning fee','service fee','booking fee',
+        'amenity fee','facility fee','destination fee','tax','taxes','vat','levy','cost','price','payment','deposit',
+        'hidden','mandatory','compulsory','obligatory','extra','additional',
+        // French
+        'frais','taxe','taxes','tva','supplément','supplement','charge','charges','tarif','prix','paiement','dépôt','depot',
+        'obligatoire','obligatoires','requis','requise','non remboursable','non-remboursable','non remboursables',
+        'frais de service','frais de ménage','frais de nettoyage','frais de séjour','taxe de séjour',
+        'frais de réservation','frais de destination','frais de stationnement'
+      ];
+      const escaped = keywords
+        .map(k => k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
+        .sort((a, b) => b.length - a.length);
+      const wordRe = new RegExp(`\\b(${escaped.join('|')})\\b`, 'gi');
+      const withWords = text.replace(wordRe, '<span class="fee-highlight">$1</span>');
+      return withWords.replace(/€/g, '<span class="fee-highlight">€</span>');
+    }
+    async function copyFrom(id, btn) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      const text = el.value !== undefined ? el.value : (el.dataset.raw || el.textContent || '');
+      const restore = () => {
+        if (!btn) return;
+        btn.textContent = '📋';
+        btn.classList.remove('copied');
+      };
+      try {
+        await navigator.clipboard.writeText(text);
+        if (btn) {
+          btn.textContent = '📋 Copied!';
+          btn.classList.add('copied');
+          setTimeout(restore, 1200);
+        }
+        setStatus('success', 'Copied!');
+      } catch {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (btn) {
+          btn.textContent = '📋 Copied!';
+          btn.classList.add('copied');
+          setTimeout(restore, 1200);
+        }
+        setStatus('success', 'Copied!');
+      }
+    }
+
+    function startTimer() {
+      const start = Date.now();
+      els.timer.textContent = '⏱ 0s';
+      timerInterval = setInterval(() => {
+        const s = Math.round((Date.now() - start) / 1000);
+        els.timer.textContent = `⏱ ${s}s`;
+      }, 1000);
+    }
+
+    function stopTimer() {
+      clearInterval(timerInterval);
+    }
+    function getPromptText(type) {
+      if (type === 'policies') return policiesPrompt.value;
+      if (type === 'rai') return raiPrompt.value;
+      return '';
+    }
+    function autoResize(el) {
+      if (!el) return;
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight}px`;
+    }
+    function autoResizeAllPrompts() {
+      autoResize(els.policiesPrompt);
+      autoResize(els.raiPrompt);
+    }
+    function waitForFontAndResize() {
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(autoResizeAllPrompts);
+      }
+    }
+
+    /* ================= LOAD PROMPTS ================= */
+    async function loadPrompts() {
+      const key = els.apiKey.value.trim();
+      if (!key) {
+        setStatus('error', 'API key required');
+        return;
+      }
+
+      setStatus('loading', 'Loading prompts from Langflow…');
+      setDebug('');
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/api/v1/flows/${getFlowId()}`, {
+          headers: buildAuthHeaders(key)
+        });
+
+        if (!res.ok) {
+          const text = await res.text();
+          throw new Error(`HTTP ${res.status}: ${text.substring(0, 500)}`);
+        }
+
+        const flow = await res.json();
+        const nodes = flow.data.nodes;
+
+        function getPrompt(id) {
+          const n = nodes.find(x => x.id === id);
+          return n?.data?.node?.template?.template?.value || '';
+        }
+
+        els.policiesPrompt.value = getPrompt(PROMPT_NODES.policies);
+        els.raiPrompt.value      = getPrompt(PROMPT_NODES.rai);
+        autoResizeAllPrompts();
+
+        setStatus('success', 'Original prompts loaded');
+      } catch (e) {
+        setStatus('error', 'Failed to load prompts');
+        setDebug(String(e?.message || e));
+      }
+    }
+
+    /* ================= CANCEL ================= */
+    function cancelRun() {
+      if (!isRunning) return;
+
+      ignoreResult = true;
+      isRunning = false;
+      els.runBtn.disabled = false;
+      els.runBtn.textContent = '🚀 Run Flow';
+      els.cancelBtn.style.display = 'none';
+      stopTimer();
+
+      setStatus('error', 'Run cancelled by user');
+    }
+
+    /* ================= SAVE VERSION ================= */
+    function openSaveModal(type) {
+      currentPromptType = type;
+      els.versionName.value = '';
+      els.versionComment.value = '';
+      els.saveModal.style.display = 'flex';
+    }
+    function closeSaveModal() {
+      els.saveModal.style.display = 'none';
+      currentPromptType = null;
+    }
+    async function savePromptVersion() {
+      if (!currentPromptType) return;
+      const promptText = getPromptText(currentPromptType);
+      if (!promptText) {
+        setStatus('error', 'Prompt is empty');
+        closeSaveModal();
+        return;
+      }
+      const payload = {
+        flow_id: getFlowId(),
+        prompt_type: currentPromptType,
+        version_name: els.versionName.value.trim(),
+        comment: els.versionComment.value.trim(),
+        prompt_text: promptText,
+        created_by: els.createdBy.value.trim()
+      };
+      try {
+        const body = new URLSearchParams(payload);
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          // Use simple form-encoded to avoid CORS preflight
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+          body
+        });
+        const raw = await res.text();
+        if (!res.ok) throw new Error(`HTTP ${res.status}: ${raw.substring(0, 500)}`);
+        setStatus('success', '✅ Saved!');
+      } catch (e) {
+        setStatus('error', 'Failed to save prompt version');
+        setDebug(String(e?.message || e));
+      } finally {
+        closeSaveModal();
+      }
+    }
+
+    /* ================= RUN FLOW ================= */
+    async function runFlow() {
+      if (isRunning) return;
+
+      const key = els.apiKey.value.trim();
+      if (!key) {
+        setStatus('error', 'API key required');
+        return;
+      }
+
+      if (!els.policiesPrompt.value || !els.raiPrompt.value) {
+        await loadPrompts();
+      }
+      autoResizeAllPrompts();
+
+      isRunning = true;
+      ignoreResult = false;
+      els.runBtn.disabled = true;
+      els.runBtn.textContent = '⏳ Running…';
+      els.cancelBtn.style.display = 'inline-block';
+      setStatus('loading', 'Running flow…');
+      setDebug('');
+      startTimer();
+
+      try {
+        const res = await fetch(`${getBaseUrl()}/api/v1/run/${getFlowId()}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            ...buildAuthHeaders(key)
+          },
+          body: JSON.stringify({
+            input_type: 'chat',
+            output_type: 'chat',
+            input_value: els.resortId.value,
+            tweaks: {
+              [PROMPT_NODES.policies]: { template: els.policiesPrompt.value },
+              [PROMPT_NODES.rai]: { template: els.raiPrompt.value }
+            }
+          })
+        });
+
+        const raw = await res.text();
+        if (!res.ok) {
+          setDebug(raw);
+          throw new Error(`HTTP ${res.status}: ${raw.substring(0, 500)}`);
+        }
+
+        const data = raw ? JSON.parse(raw) : {};
+        if (ignoreResult) return;
+
+        const outputs = data.outputs?.[0]?.outputs || [];
+
+        setOutput('origPolicies', findOutput(outputs, ['policies','original']));
+        setOutput('updatedPolicies', findOutput(outputs, ['policies','updated']));
+        setOutput('origRAI', findOutput(outputs, ['rai','original']));
+        setOutput('updatedRAI', findOutput(outputs, ['rai','updated']));
+
+        setStatus('success', 'Flow completed successfully');
+      } catch (e) {
+        if (!ignoreResult) {
+          setStatus('error', 'Flow failed');
+          setDebug(String(e?.message || e));
+        }
+      } finally {
+        isRunning = false;
+        els.runBtn.disabled = false;
+        els.runBtn.textContent = '🚀 Run Flow';
+        els.cancelBtn.style.display = 'none';
+        stopTimer();
+      }
+    }
+
+    bindElements();
+    els.policiesPrompt.addEventListener('input', () => autoResize(els.policiesPrompt));
+    els.raiPrompt.addEventListener('input', () => autoResize(els.raiPrompt));
+    window.addEventListener('load', autoResizeAllPrompts);
+    window.addEventListener('resize', autoResizeAllPrompts);
+    waitForFontAndResize();
+    autoResizeAllPrompts();
+  </script>
+</body>
+</html>
